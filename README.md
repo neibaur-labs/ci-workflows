@@ -118,7 +118,8 @@ not billed, on a pull request that Dependabot did not open; every Dependabot pul
 request runs it, in any ecosystem. A run that decides not to arm, for example
 after Dependabot's new push turned a minor into a major, turns auto-merge off,
 even if the maintainer turned it on by hand; so does a run that someone other
-than Dependabot started, such as a reopen. A push that starts no run (`[skip
+than Dependabot started, such as a reopen, and a run whose attempt to arm failed
+or was cancelled, whatever the reason. A push that starts no run (`[skip
 ci]`, or a push made with a workflow's token) also starts no required check, so
 the required checks keep it from merging. Runs for one pull
 request do not overlap, so an older run cannot arm after a newer one turned
