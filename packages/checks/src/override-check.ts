@@ -97,11 +97,22 @@ function tighterUpper(a: Bound | null, b: Bound | null): Bound | null {
   return a.inclusive ? b : a;
 }
 
-/** One comparator (`>=1.2.3`, `<2`, `^1.2`, `~1.2.3`, `1.2.3`) as an interval. */
+/**
+ * One comparator (`>=1.2.3`, `<2`, `^1.2`, `~1.2.3`, `1.2.3`) as an interval.
+ * A partial version is read with zeros only where semver means the same
+ * (`>=1.2`, `<1.2`, `~1.2`, `^1.2`); `>1.2`, `<=1.2`, `1.2` and `^0.x` mean
+ * more than that, so they are not read.
+ */
 function parseComparator(text: string): Interval | null {
   const match = /^(>=|<=|>|<|=|\^|~)?(.+)$/.exec(text);
-  const version = parseVersion(match?.[2] ?? '');
+  const raw = match?.[2] ?? '';
+  const version = parseVersion(raw);
   if (match === null || version === null) return null;
+  const partial = raw.replace(/^v/, '').split('.').length < 3;
+  const op = match[1] ?? '=';
+  if (partial && (op === '>' || op === '<=' || op === '=' || (op === '^' && version[0] === 0))) {
+    return null;
+  }
   switch (match[1]) {
     case '>=':
       return { lower: { version, inclusive: true }, upper: null };
@@ -250,8 +261,9 @@ export function overrideWarnings(lockfile: string): readonly string[] {
 
   const present = packageNames(lines);
   for (const o of overrides) {
-    // An alias value replaces the package, so the package itself is gone.
-    if (!o.value.startsWith('npm:') && !present.has(o.name)) {
+    // Only a value that is a version: an alias (`npm:`), a removal (`-`), a
+    // link or file, or a reference replaces the package, so it is gone.
+    if (o.target !== null && !present.has(o.name)) {
       warnings.push(
         `::warning::Override ${show(o)} names a package that is not in pnpm-lock.yaml. Remove it if nothing needs it.`,
       );
