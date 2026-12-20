@@ -232,10 +232,11 @@ jobs:
         # Auto-merge armed by an earlier run stays on through a push. Turn it
         # off, so the pull request waits for the maintainer or an agent's merge.
         # It also runs when a check failed or never ran, and whenever this run
-        # decides not to arm (for example, Dependabot's new push is a major).
+        # decides not to arm (for example, Dependabot's new push is a major), and
+        # when arming failed, for example because a push moved the head.
         # If turning it off fails, the job fails unless the pull request shows
         # auto-merge is already off.
-        if: always() && steps.authors.outputs.only_dependabot != 'true' || always() && steps.committers.outputs.ok != 'true' || always() && steps.decide.outputs.arm != 'true'
+        if: always() && steps.authors.outputs.only_dependabot != 'true' || always() && steps.committers.outputs.ok != 'true' || always() && steps.decide.outputs.arm != 'true' || always() && steps.enable.outcome == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
