@@ -86,7 +86,9 @@ The one place that holds the logic for turning on GitHub auto-merge for
 Dependabot pull requests. A repository calls it from a thin workflow. It arms a
 pull request only when every one of these holds:
 
-- Dependabot opened it;
+- Dependabot opened it, and every commit on it is Dependabot's, signed by
+  GitHub. After a push by anyone else, it turns auto-merge off and leaves it
+  off;
 - its ecosystem is in the `ecosystems` input: `npm`, `uv`, `maven` (default
   `npm`, so an existing caller does not change). Anything else, including
   `github-actions`, fails the run;
