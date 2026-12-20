@@ -42,6 +42,12 @@ Fails a pull request that introduces a high or critical advisory. It runs
 Advisories already on the base branch are printed as warnings and do not
 block. If `pnpm audit` returns no advisory data, it fails closed.
 
+Before the gate, it warns, without failing, on two kinds of pnpm override in
+`pnpm-lock.yaml`: an older pin on a range that overlaps a newer pin for the same
+package (the older one can win and resolve an older version), and an override
+for a package that is no longer in the lockfile. It reads the lockfile only and
+stays silent on what it cannot read, such as `||` ranges and alias values.
+
 ```yaml
       - uses: pnpm/action-setup@<sha>
       - uses: actions/setup-node@<sha>
