@@ -22,7 +22,7 @@ arm_for() {
   mkdir -p "$tmp"; : > "$tmp/out"
   (cd "$tmp" && ARMED=npm ECOSYSTEM=npm_and_yarn UPDATE_TYPE=version-update:semver-minor \
     DEPS_JSON="[{\"dependencyName\":\"a\",\"updateType\":\"version-update:semver-minor\",\"newVersion\":\"$1\"}]" \
-    GITHUB_OUTPUT="$tmp/out" bash "$step" > /dev/null 2>&1)
+    ONLY_DEPENDABOT=true GITHUB_OUTPUT="$tmp/out" bash "$step" > /dev/null 2>&1)
   sed -n 's/^arm=//p' "$tmp/out"
 }
 

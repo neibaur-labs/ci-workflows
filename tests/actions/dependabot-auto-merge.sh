@@ -34,7 +34,7 @@ decide() {
   n=$((n + 1)); local tmp="$WORK/dam-$n" got out arm
   mkdir -p "$tmp"; : > "$tmp/out"
   out="$(cd "$tmp" && ARMED="$3" ECOSYSTEM="$4" UPDATE_TYPE="$5" DEPS_JSON="$6" \
-    GITHUB_OUTPUT="$tmp/out" bash "$step" 2>&1)"; got=$?
+    ONLY_DEPENDABOT=true GITHUB_OUTPUT="$tmp/out" bash "$step" 2>&1)"; got=$?
   arm="$(sed -n 's/^arm=//p' "$tmp/out")"
   if [ "$2" = fail ]; then
     expect "$1" 1 "$got" "$out"
