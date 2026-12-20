@@ -116,7 +116,11 @@ The trigger has no `paths` filter: a push by anyone else that changes any file
 must start a run, or auto-merge armed earlier stays on. The job is skipped, and
 not billed, on a pull request that Dependabot did not open; every Dependabot pull
 request runs it, in any ecosystem. A run that decides not to arm, for example
-after Dependabot's new push turned a minor into a major, turns auto-merge off. Runs for one pull
+after Dependabot's new push turned a minor into a major, turns auto-merge off,
+even if the maintainer turned it on by hand; so does a run that someone other
+than Dependabot started, such as a reopen. A push that starts no run (`[skip
+ci]`, or a push made with a workflow's token) also starts no required check, so
+the required checks keep it from merging. Runs for one pull
 request do not overlap, so an older run cannot arm after a newer one turned
 auto-merge off. An existing caller removes its `paths` filter when it moves to
 this release. Arm `uv` or `maven`
