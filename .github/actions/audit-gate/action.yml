@@ -7,6 +7,18 @@ description: >-
 runs:
   using: composite
   steps:
+    - name: Warn on superseded or unneeded overrides
+      # A warning, never a failure (neibaur-labs/agent-ops#325): an override
+      # pin that a newer overlapping pin supersedes, or one for a package the
+      # lockfile no longer has. It reads only pnpm-lock.yaml, with the check in
+      # packages/checks at the commit the caller pinned, and runs before the
+      # gate so a failing gate does not hide it.
+      shell: bash
+      env:
+        CHECK: ${{ github.action_path }}/../../../packages/checks/bin/override-check.mjs
+      run: |
+        node "$CHECK" pnpm-lock.yaml || echo "::warning::The override check could not run."
+
     - name: Audit gate (fails on newly introduced advisories)
       # Audits the base branch and the pull request with pnpm and compares
       # them. The decision is made by packages/checks in this repository, which
