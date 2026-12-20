@@ -87,8 +87,9 @@ Dependabot pull requests. A repository calls it from a thin workflow. It arms a
 pull request only when every one of these holds:
 
 - Dependabot opened it, and every commit on it is Dependabot's, signed by
-  GitHub. After a push by anyone else, it turns auto-merge off and leaves it
-  off;
+  GitHub and committed by GitHub or Dependabot, and Dependabot made the push
+  that started the run. After a push by anyone else, it
+  turns auto-merge off and leaves it off, and the job fails if it cannot;
 - its ecosystem is in the `ecosystems` input: `npm`, `uv`, `maven` (default
   `npm`, so an existing caller does not change). Anything else, including
   `github-actions`, fails the run;
@@ -103,7 +104,6 @@ never reads or interpolates pull request text, and checks out no code.
 name: dependabot-auto-merge
 on:
   pull_request:
-    paths: ['**/package.json', pnpm-lock.yaml, uv.lock, pyproject.toml, '**/pom.xml']
 permissions: {}
 jobs:
   auto-merge:
@@ -112,7 +112,14 @@ jobs:
     with: { ecosystems: 'npm,uv' }
 ```
 
-The caller owns the trigger, so it owns the `paths` filter. Arm `uv` or `maven`
+The trigger has no `paths` filter: a push by anyone else that changes any file
+must start a run, or auto-merge armed earlier stays on. The job is skipped, and
+not billed, on a pull request that Dependabot did not open; every Dependabot pull
+request runs it, in any ecosystem. A run that decides not to arm, for example
+after Dependabot's new push turned a minor into a major, turns auto-merge off. Runs for one pull
+request do not overlap, so an older run cannot arm after a newer one turned
+auto-merge off. An existing caller removes its `paths` filter when it moves to
+this release. Arm `uv` or `maven`
 only in a repository whose required checks run that language's tests
 (`agent-ops` `GOVERNANCE.md` section 10). This repository also uses the file as
 its own npm caller.
