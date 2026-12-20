@@ -236,7 +236,7 @@ jobs:
         # when arming failed, for example because a push moved the head.
         # If turning it off fails, the job fails unless the pull request shows
         # auto-merge is already off.
-        if: always() && steps.authors.outputs.only_dependabot != 'true' || always() && steps.committers.outputs.ok != 'true' || always() && steps.decide.outputs.arm != 'true' || always() && steps.enable.outcome == 'failure'
+        if: always() && steps.authors.outputs.only_dependabot != 'true' || always() && steps.committers.outputs.ok != 'true' || always() && steps.decide.outputs.arm != 'true' || always() && steps.enable.outcome == 'failure' || always() && steps.enable.outcome == 'cancelled'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
