@@ -142,7 +142,7 @@ jobs:
           if [ "$ok" = true ]; then
             echo "Dependabot pushed, and GitHub or Dependabot committed every commit."
           else
-            echo "The push was not Dependabot's, a commit was committed by someone else, or the list is too long to check: auto-merge stays off."
+            echo "Auto-merge stays off: the push was not Dependabot's (sender ${SENDER:-unknown}), a commit was committed by someone else, the list is too long to check, or its last commit ${head:-none} is not the event's head ${EVENT_HEAD:-unknown}."
           fi
 
       - name: Read Dependabot metadata
