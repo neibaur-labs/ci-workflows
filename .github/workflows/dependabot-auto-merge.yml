@@ -18,6 +18,8 @@
 #   - any update to a prerelease version
 #   - GitHub Actions updates (they change CI itself), whatever the caller passes
 #   - any PR not opened by Dependabot
+#   - any PR with a commit that is not Dependabot's: a push by an agent or a
+#     person turns auto-merge off and keeps it off (agent-ops #315)
 #   - an ecosystem the caller did not arm
 #
 # The 7-day cooldown is Dependabot's, set in each repository's dependabot.yml.
@@ -74,6 +76,34 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - name: Check that only Dependabot committed
+        id: authors
+        # The workflow runs on every push to the pull request, so a fix that an
+        # agent or a person pushes would otherwise arm auto-merge again, and
+        # GitHub could merge before that commit's review is read. Every commit
+        # must be Dependabot's and signed by GitHub. It runs first: the metadata
+        # step can fail on someone else's commit, and a failed step skips the
+        # steps after it. A listing that cannot be read fails the step, nothing
+        # arms, and the step that turns auto-merge off still runs.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits")
+          total=$(printf '%s' "$commits" | jq -s '(add // []) | length')
+          others=$(printf '%s' "$commits" | jq -s '[(add // [])[] |
+            select((.author.login // "") != "dependabot[bot]" or
+                   (.commit.verification.verified // false) != true)] | length')
+          if [ "$total" -gt 0 ] && [ "$others" = 0 ]; then
+            echo "only_dependabot=true" >> "$GITHUB_OUTPUT"
+            echo "All $total commits are Dependabot's."
+          else
+            echo "only_dependabot=false" >> "$GITHUB_OUTPUT"
+            echo "$others of $total commits are not Dependabot's signed commits: auto-merge stays off."
+          fi
+
       - name: Read Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
@@ -89,6 +119,7 @@ jobs:
         # target version must be a stable release, so a prerelease is never armed.
         # Anything missing or unreadable does not arm.
         env:
+          ONLY_DEPENDABOT: ${{ steps.authors.outputs.only_dependabot }}
           ARMED: ${{ inputs.ecosystems || 'npm' }}
           ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
           UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
@@ -113,6 +144,9 @@ jobs:
             esac
           done
 
+          if [ "${ONLY_DEPENDABOT:-}" != true ]; then
+            emit false "a commit on the pull request is not Dependabot's"; exit 0
+          fi
           if [ -z "${ECOSYSTEM:-}" ]; then
             emit false "no ecosystem in the metadata"; exit 0
           fi
@@ -149,12 +183,24 @@ jobs:
         run: |
           gh pr merge --auto --squash "$PR_URL"
 
+      - name: Turn auto-merge off after a commit by anyone else
+        # Auto-merge armed by an earlier run stays on through a push. Turn it
+        # off, so the pull request waits for the maintainer or an agent's merge.
+        # It also runs when the commit check failed or never ran.
+        if: always() && steps.authors.outputs.only_dependabot != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr merge --disable-auto "$PR_URL" || echo "::warning::Auto-merge was not on, or could not be turned off: check the pull request."
+
       - name: Summary
         if: always()
         env:
           ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
           UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
           NAMES: ${{ steps.metadata.outputs.dependency-names }}
+          ONLY_DEPENDABOT: ${{ steps.authors.outputs.only_dependabot }}
           ARM: ${{ steps.decide.outputs.arm }}
           REASON: ${{ steps.decide.outputs.reason }}
         run: |
@@ -163,6 +209,7 @@ jobs:
             echo "- ecosystem: ${ECOSYSTEM:-unknown}"
             echo "- highest update type: ${UPDATE_TYPE:-unknown}"
             echo "- dependencies: ${NAMES:-unknown}"
+            echo "- only Dependabot's commits: ${ONLY_DEPENDABOT:-unknown}"
             echo "- armed: ${ARM:-no decision}"
             echo "- reason: ${REASON:-none}"
           } >> "$GITHUB_STEP_SUMMARY"
