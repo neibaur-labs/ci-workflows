@@ -84,8 +84,9 @@ for the maintainer to apply.
 **Maintainer-started sessions commit protected paths.** A session is
 maintainer-started when the maintainer started it. That covers every agent
 the session starts or triggers: sub-agents, orchestrators, workers, loops,
-routines scheduled from it, and agents it launches elsewhere (a cloud session
-or a remote trigger). It holds unless the maintainer tells the session not to.
+routines scheduled from it, and agents it launches elsewhere (a cloud session, or a remote trigger it fires
+itself or on a schedule it set; one fired by an outside event is unattended,
+below). It holds unless the maintainer tells the session not to.
 Such an agent commits and pushes protected-path changes to its feature branch
 like any other work, as long as:
 
@@ -95,21 +96,33 @@ like any other work, as long as:
 2. protected-path changes are in their own commits, apart from other work;
 3. the pull request description lists each protected path changed and why.
 
-Pushing a protected path from a local session uses the maintainer's
-credentials and their bypass of the org push ruleset; this section is the
-authorization for that. If the ruleset rejects the push (the session runs
-under a bot account or GitHub App), or the maintainer asks to commit it
+**The maintainer's agent account.** `neibaur-ai-bot-1` is the maintainer's own
+account for agent work, an owner of `neibaur-labs` like `neibaur`
+(neibaur-labs/agent-ops `AGENTS.md` §3, decided 2026-12-21). A session the
+maintainer started is maintainer-started whether it signs in to GitHub as
+`neibaur` or as `neibaur-ai-bot-1`. The org push ruleset does not hold back
+either owner account, so for runs under them these rules are the control.
+
+Pushing a protected path from a maintainer-started session uses the signed-in
+account's credentials and its owner bypass of the org push ruleset; this
+section is the authorization for that. If the ruleset rejects the push (the
+session runs under a GitHub App or a bot account other than
+`neibaur-ai-bot-1`, or the account lacks the bypass), or the maintainer asks to commit it
 themselves, fall back to the handoff: keep the change out of your commits,
 give the exact `git add`, `git commit`, and `git push` commands with the
 `Co-authored-by` trailer, wait for the maintainer's commit, then continue.
 
 **Unattended runs never commit protected paths.** A run is unattended when no
 maintainer-started session started or triggered it, such as an event- or
-label-triggered run. A GitHub Actions run, including the agent-ops router, and
-anything running under a bot account or GitHub App is always unattended,
-whoever triggered it. It puts the change in the PR
-description as a patch, applies the escalation label, and stops. Agents
-under their own identity are also blocked by the org push ruleset. If it is
+label-triggered run. A trigger fired by an outside event (an issue, a comment,
+a label, a webhook) is unattended, whoever created it: the event, not the
+maintainer, starts that run. A pull request activity wake of a session that
+subscribed keeps that session's kind. A GitHub Actions run, including the
+agent-ops router, is always unattended, under any account. So is anything
+running under a GitHub App or any other bot account, `neibaur-ai-bot-1`
+excepted, whoever triggered it. It puts the change in the PR
+description as a patch, applies the escalation label, and stops. Runs under a GitHub App or another bot account are also blocked by the org
+push ruleset; the two owner accounts are not. If it is
 unclear which kind of run you are in, treat it as unattended.
 
 ## 4. Dependency policy
